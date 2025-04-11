@@ -74,7 +74,7 @@ exports.likePost = async (req, res) => {
 }
 
 exports.getAllPosts = async (req, res) => {
-cc    try {
+    try {
         const posts = await Post.find()
             .populate('author', 'username avatar')
             .populate({
