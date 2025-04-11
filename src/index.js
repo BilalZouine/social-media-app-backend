@@ -4,26 +4,30 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const mongoose = require('mongoose');
+const authRoute = require('./routes/authRoute');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 
 // Connexion à MongoDB
 mongoose.connect(process.env.MONGO_URI)
-.then(() => console.log(' MongoDB connecté'))
-.catch(err => console.error(' Erreur de connexion à MongoDB:', err));
+    .then(() => console.log(' MongoDB connecté'))
+    .catch(err => console.error(' Erreur de connexion à MongoDB:', err));
 
 
 
 // Middlewares globaux
 // Increase request body size limit
 app.use(express.json({ limit: '50mb' })); // Adjust size as needed
-app.use(express.urlencoded({limit: '50mb', extended: true }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(cors());
 app.use(helmet());
 app.use(morgan('dev'));
+
+app.use('/api/auth', authRoute)
+
 app.get('/', (req, res) => {
-res.send('Bienvenue sur l’API du réseau social !');
+    res.send('Bienvenue sur l’API du réseau social !');
 });
 // Lancer le serveur
 app.listen(PORT, () => console.log(` Serveur démarré sur le port ${PORT}`));
