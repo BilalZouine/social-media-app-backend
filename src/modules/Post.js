@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
 const PostSchema = mongoose.Schema({
-    title: { type: String, require: true },
+    content: { type: String, require: true },
     image: { type: String, require: false },
     auther: { type: mongoose.Schema.Types.ObjectId, ref: "User", require: true },
     likes: [
