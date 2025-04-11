@@ -6,6 +6,7 @@ const morgan = require('morgan');
 const mongoose = require('mongoose');
 const authRoute = require('./routes/authRoute');
 const postRoutes = require('./routes/postRoutes');
+const commentRoutes = require('./routes/commentRoutes');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -27,6 +28,7 @@ app.use(morgan('dev'));
 
 app.use('/api/auth', authRoute)
 app.use('/api/posts', postRoutes)
+app.use('/api/comments', commentRoutes)
 
 app.get('/', (req, res) => {
     res.send('Bienvenue sur l’API du réseau social !');
