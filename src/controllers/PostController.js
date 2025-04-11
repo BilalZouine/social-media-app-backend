@@ -74,11 +74,18 @@ exports.likePost = async (req, res) => {
 }
 
 exports.getAllPosts = async (req, res) => {
-    const posts = await Post.find()
-        .populate('author', 'username avatar')
-        .sort({
-            createdAt: -1
-        });
-    res.status(200).json(posts)
+cc    try {
+        const posts = await Post.find()
+            .populate('author', 'username avatar')
+            .populate({
+                path: 'comments',
+                populate: { path: 'author', select: 'username avatar' }
+            })
+            .sort({ createdAt: -1 });
 
-}
+        res.status(200).json(posts);
+    } catch (error) {
+        console.error("Error fetching posts:", error.message);
+        res.status(500).json({ error: "Internal server error" });
+    }
+};
