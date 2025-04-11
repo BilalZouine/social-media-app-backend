@@ -1,0 +1,16 @@
+const jwt = require("jsonwebtoken");
+const { JWT_SECRET } = require("../constant/EnvVariables");
+
+
+exports.authenticate = (req, res, next) => {
+
+    const token = req.header("Authorization")?.split(" ")[1];
+    if (!token) return res.status(404).json({ error: "Accès refusé" });
+    try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        req.user = decoded;
+        next();
+    } catch (error) {
+        res.status(401).json({ error: 'Token invalide' });
+    }
+}
