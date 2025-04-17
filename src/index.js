@@ -7,12 +7,13 @@ const mongoose = require('mongoose');
 const authRoute = require('./routes/authRoute');
 const postRoutes = require('./routes/postRoutes');
 const commentRoutes = require('./routes/commentRoutes');
+const userRoutes = require('./routes/userRoutes');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 
 // Connexion à MongoDB
-mongoose.connect(process.env.MONGO_URI)
+mongoose.connect("mongodb://localhost:27017/socialMedia")
     .then(() => console.log(' MongoDB connecté'))
     .catch(err => console.error(' Erreur de connexion à MongoDB:', err));
 
@@ -29,6 +30,7 @@ app.use(morgan('dev'));
 app.use('/api/auth', authRoute)
 app.use('/api/posts', postRoutes)
 app.use('/api/comments', commentRoutes)
+app.use('/api/users', userRoutes)
 
 app.get('/', (req, res) => {
     res.send('Bienvenue sur l’API du réseau social !');
