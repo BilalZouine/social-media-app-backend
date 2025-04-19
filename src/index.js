@@ -8,6 +8,7 @@ const authRoute = require('./routes/authRoute');
 const postRoutes = require('./routes/postRoutes');
 const commentRoutes = require('./routes/commentRoutes');
 const userRoutes = require('./routes/userRoutes');
+const searchRoutes = require("./routes/searchRoutes");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -31,6 +32,7 @@ app.use('/api/auth', authRoute)
 app.use('/api/posts', postRoutes)
 app.use('/api/comments', commentRoutes)
 app.use('/api/users', userRoutes)
+app.use("/api/search", searchRoutes)
 
 app.get('/', (req, res) => {
     res.send('Bienvenue sur l’API du réseau social !');

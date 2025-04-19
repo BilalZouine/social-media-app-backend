@@ -7,12 +7,16 @@ const {
     unfollowUser,
     getUserFollowers,
     getUserFollowing,
+    getRecentActivity,
+    getSuggestedUsers,
 } = require('../controllers/userController');
 
 const { authenticate } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
+router.get('/activity', authenticate, getRecentActivity);
+router.get('/suggestions', authenticate, getSuggestedUsers);
 router.get('/:userId', getUser);
 
 router.put('/:userId', authenticate, updateUser);

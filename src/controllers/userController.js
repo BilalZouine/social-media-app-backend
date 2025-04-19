@@ -1,9 +1,11 @@
 const User = require('../modules/User');
+const Post = require('../modules/Post');
+const Comment = require('../modules/Comment');
 // Suivre un utilisateur
 exports.followUser = async (req, res) => {
     try {
         const { userId } = req.params;
-        const currentUserId = req.user.userId;
+        const currentUserId = req.user.id;
         if (userId === currentUserId) return res.status(400).json({
             error: 'Vous ne pouvez pas vous suivre vous- même'
         });
@@ -14,7 +16,7 @@ exports.followUser = async (req, res) => {
                 'Utilisateur introuvable'
         });
         if (currentUser.following.includes(userId)) return res.status(400).json({
-            error: 'Vous suivez déjà cet utilisateur'
+            error: 'Vous suivez déjà cet utilisateur',
         });
         currentUser.following.push(userId); userToFollow.followers.push(currentUserId);
         await currentUser.save();
@@ -28,7 +30,7 @@ exports.followUser = async (req, res) => {
 exports.unfollowUser = async (req, res) => {
     try {
         const { userId } = req.params;
-        const currentUserId = req.user.userId;
+        const currentUserId = req.user.id;
         const userToUnfollow = await User.findById(userId);
         const currentUser = await User.findById(currentUserId);
         if (!userToUnfollow || !currentUser) return res.status(404).json({ error: 'Utilisateur introuvable' });
@@ -72,7 +74,6 @@ exports.getUser = async (req, res) => {
         const { userId } = req.params;
         const user = await User.findById(userId).select('-password'); res.json(user);
     } catch (error) {
-        console.error(error);
         res.status(500).json({ error: 'Erreur serveur' });
     }
 };
@@ -86,6 +87,92 @@ exports.updateUser = async (req, res) => {
         });
         res.json(user);
     } catch (error) {
+        res.status(500).json({ error: 'Erreur serveur' });
+    }
+};
+
+exports.getSuggestedUsers = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id);
+        const suggestedUsers = await User.find({
+            _id: { $nin: [...user.following, req.user.id] }
+        }).limit(5); res.json(suggestedUsers);
+    } catch (error) {
+        res.status(500).json({ error: 'Erreur serveur' });
+    }
+};
+
+exports.getRecentActivity = async (req, res) => {
+
+    try {
+        const user = await User.findById(req.user.id).populate('following', '_id');
+        if (!user) return res.status(404).json({ error: 'Utilisateur introuvable' });
+        const followingIds = user.following.map(f => f._id.toString());
+        // Fetch recent posts by followed users
+        const posts = await Post.find({ author: { $in: followingIds } })
+            .sort({ createdAt: -1 })
+            .limit(10)
+            .populate('author', 'username avatar');
+        // Fetch recent likes on followed users' posts
+        const likes = await Post.find({
+            author: { $in: followingIds }, likes: { $ne: [] }
+        })
+            .sort({ updatedAt: -1 })
+            .limit(10)
+            .populate('likes', 'username avatar')
+            .populate('author', 'username avatar');
+        // Fetch recent comments on followed users' posts
+        const comments = await Comment.find({ post: { $in: posts.map(p => p._id) } })
+            .sort({ createdAt: -1 })
+            .limit(10)
+            .populate('author', 'username avatar')
+            .populate('post', 'content');
+        // Fetch recent follows
+        const follows = await User.find({ _id: { $in: followingIds } })
+            .sort({ createdAt: -1 })
+            .limit(10)
+            .populate('followers', 'username avatar');
+        // Fetch recent mentions (if any user was tagged in a post)
+        const mentions = await Post.find({
+            content: new RegExp(`@${user.username}`, 'i')
+        })
+            .sort({ createdAt: -1 })
+            .limit(10)
+            .populate('author', 'username avatar');
+        // Format the activities
+        const activities = [
+            ...posts.map(post => ({
+                _id: post._id, type: 'post',
+                author: post.author,
+                post: { content: post.content },
+                createdAt: post.createdAt,
+            })),
+            ...likes.flatMap(post => post.likes.map(likeUser => ({
+                _id: `${post._id}-${likeUser._id}`, type: 'like',
+                author: likeUser,
+                post: { content: post.content }, createdAt: post.updatedAt,
+            }))
+            ),
+            ...comments.map(comment => ({
+                _id: comment._id, type: 'comment',
+                author: comment.author,
+                post: { content: comment.post.content }, createdAt: comment.createdAt,
+            })),
+            ...follows.flatMap(user => user.followers.map(follower => ({
+                _id: `${user._id}-${follower._id}`, type: 'follow',
+                author: follower, createdAt: user.createdAt,
+            }))
+            ),
+            ...mentions.map(post => ({
+                _id: post._id, type: 'mention',
+                author: post.author,
+                post: { content: post.content }, createdAt: post.createdAt,
+            })),
+        ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); // Sort by        newest first
+        res.json(activities);
+
+    } catch (error) {
+        console.log(error)
         res.status(500).json({ error: 'Erreur serveur' });
     }
 };
