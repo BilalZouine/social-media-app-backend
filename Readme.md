@@ -1,0 +1,1 @@
+create mongo database named socialMedia

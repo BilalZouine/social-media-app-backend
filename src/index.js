@@ -11,10 +11,11 @@ const userRoutes = require('./routes/userRoutes');
 const searchRoutes = require("./routes/searchRoutes");
 const app = express();
 const PORT = process.env.PORT || 3000;
+const mongoUri = process.env.MONGO_URI || "mongodb://localhost:27017/socialMedia";
 
 
 // Connexion à MongoDB
-mongoose.connect("mongodb://localhost:27017/socialMedia")
+mongoose.connect(mongoUri)
     .then(() => console.log(' MongoDB connecté'))
     .catch(err => console.error(' Erreur de connexion à MongoDB:', err));
 
